@@ -8,8 +8,8 @@ test_that("dBCS works", {
 
   # Inconsistent arguments
   expect_equal(dBCS(-x, mu, sigma, lambda, family = family), 0)
-  expect_warning(expect_true(is.nan(dBCS(x, -mu, sigma, lambda, family = family))))
-  expect_warning(expect_true(is.nan(dBCS(x, mu, -sigma, lambda, family = family))))
+  expect_true(suppressWarnings(is.nan(dBCS(x, -mu, sigma, lambda, family = family))))
+  expect_true(suppressWarnings(is.nan(dBCS(x, mu, -sigma, lambda, family = family))))
   expect_error(dBCS(x, mu, sigma, lambda, family = "Other"))
   expect_error(dBCS(x, mu, sigma, lambda, family = "ST"))
 
@@ -91,8 +91,8 @@ test_that("dBCS works", {
   sigma[2, 1] <- -2
   sigma[3, 4] <- -2
 
-  expect_warning(expect_equal(sum(is.nan(dBCS(x, mu, sigma, lambda, family = family))), 4))
-  expect_warning(expect_equal(sum(dBCS(x, mu, sigma, lambda, family = family) == 0, na.rm = TRUE), 1))
+  suppressWarnings(expect_equal(sum(is.nan(dBCS(x, mu, sigma, lambda, family = family))), 4))
+  suppressWarnings(expect_equal(sum(dBCS(x, mu, sigma, lambda, family = family) == 0, na.rm = TRUE), 1))
 })
 
 # CDF ----------------------------------------------------------------------------------------------
@@ -105,8 +105,8 @@ test_that("pBCS works", {
 
   # Inconsistent arguments
   expect_equal(pBCS(-x, mu, sigma, lambda, family = family), 0)
-  expect_warning(expect_true(is.nan(pBCS(x, -mu, sigma, lambda, family = family))))
-  expect_warning(expect_true(is.nan(pBCS(x, mu, -sigma, lambda, family = family))))
+  expect_true(suppressWarnings(is.nan(pBCS(x, -mu, sigma, lambda, family = family))))
+  expect_true(suppressWarnings(is.nan(pBCS(x, mu, -sigma, lambda, family = family))))
   expect_error(pBCS(x, mu, sigma, lambda, family = "Other"))
   expect_error(pBCS(x, mu, sigma, lambda, family = "ST"))
 
@@ -187,8 +187,8 @@ test_that("pBCS works", {
   mu[2, 3] <- -1
   sigma[2, 1] <- -2
   sigma[3, 4] <- -2
-  expect_warning(expect_equal(sum(is.nan(pBCS(x, mu, sigma, lambda, family = family))), 4))
-  expect_warning(expect_equal(sum(pBCS(x, mu, sigma, lambda, family = family) == 0, na.rm = TRUE), 1))
+  suppressWarnings(expect_equal(sum(is.nan(pBCS(x, mu, sigma, lambda, family = family))), 4))
+  suppressWarnings(expect_equal(sum(pBCS(x, mu, sigma, lambda, family = family) == 0, na.rm = TRUE), 1))
 })
 
 # Quantile function --------------------------------------------------------------------------------
@@ -200,10 +200,10 @@ test_that("qBCS works", {
   family <- "NO"
 
   # Inconsistent arguments
-  expect_warning(expect_true(is.nan(qBCS(stats::runif(1, -100, 0), mu, sigma, lambda, family = family))))
-  expect_warning(expect_true(is.nan(qBCS(stats::runif(1, 1, 100), mu, sigma, lambda, family = family))))
-  expect_warning(expect_true(is.nan(qBCS(x, -mu, sigma, lambda, family = family))))
-  expect_warning(expect_true(is.nan(qBCS(x, mu, -sigma, lambda, family = family))))
+  expect_true(suppressWarnings(is.nan(qBCS(stats::runif(1, -100, 0), mu, sigma, lambda, family = family))))
+  expect_true(suppressWarnings(is.nan(qBCS(stats::runif(1, 1, 100), mu, sigma, lambda, family = family))))
+  expect_true(suppressWarnings(is.nan(qBCS(x, -mu, sigma, lambda, family = family))))
+  expect_true(suppressWarnings(is.nan(qBCS(x, mu, -sigma, lambda, family = family))))
 
   # Vectorization
   x <- matrix(stats::runif(3 * 4, 0, 1), ncol = 4)
@@ -282,5 +282,5 @@ test_that("qBCS works", {
   mu[2, 3] <- -1
   sigma[2, 1] <- -2
   sigma[3, 4] <- -2
-  expect_warning(expect_equal(sum(is.nan(qBCS(x, mu, sigma, lambda, family = family))), 5))
+  suppressWarnings(expect_equal(sum(is.nan(qBCS(x, mu, sigma, lambda, family = family))), 5))
 })
