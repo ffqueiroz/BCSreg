@@ -166,17 +166,16 @@ vcov.BCSreg <- function(object, model = c("mu", "sigma", "alpha", "full"), ...) 
 #' @export
 logLik.BCSreg <- function(object, ...) {
   p <- object$nobs - object$df.residual
-  structure(object$loglik, df = p, class = "logLik")
+  structure(object$loglik, df = p, nobs = object$nobs, class = "logLik")
 }
 
 # AIC
 #' @export
 #' @rdname BCSreg-methods
-AIC.ugrpl <- function(object, ..., k = 2) {
-  p <- object$nobs - object$df.residual
-  AIC <- - 2 * object$logLik + k * p
-  class(AIC) <- "AIC"
-  return(AIC)
+AIC.BCSreg <- function(object, ..., k = 2) {
+  if (...length() > 0L) return(NextMethod())
+  ll <- stats::logLik(object)
+  -2 * as.numeric(ll) + k * attr(ll, "df")
 }
 
 
@@ -457,10 +456,10 @@ residuals.BCSreg <- function(object, approach = c("combined", "separated"), ...)
 #'     \item{A general goodness-of-fit measure based on Vanegas and Paula (2016), defined as
 #'
 #'       \deqn{
-#'         \Upsilon_\zeta = \frac{1}{n} \sum_{i=1}^n \left| \Phi^{-1}[\widehat{F}(y_{(i)})] - \nu_{(i)} \right|,
+#'         \Upsilon_\zeta = \frac{1}{n} \sum_{i=1}^n \left| r_{(i)}^q - \nu_{(i)} \right|,
 #'       }
 #'
-#'       where \eqn{y_{(i)}} is the \eqn{i}th order statistic of the response, \eqn{\nu_{(i)}}
+#'       where \eqn{r_{(i)}^q} is the \eqn{i}th order statistic of \eqn{r_i^q = \Phi^{-1}[\widehat{F}(y_{i})]}, \eqn{\nu_{(i)}}
 #'       is the expected value of the \eqn{i}th order statistic from a standard normal sample
 #'       of size \eqn{n}, \eqn{\Phi(\cdot)} denotes the cumulative distribution function
 #'       of the standard normal distribution, and \eqn{\widehat{F}(\cdot)} denotes the fitted cumulative
@@ -600,7 +599,7 @@ summary.BCSreg <- function(object, ...) {
 
   if (is.null(object$control$lambda)) {
     est.lambda <- object$lambda
-    se.lambda <- sqrt(utils::tail(diag(object$vcov), 1L))
+    se.lambda <- sqrt(object$vcov["(lambda)", "(lambda)"])
     lambda <- cbind(Estimate = est.lambda,
                     `Std. error` = se.lambda,
                     `z value` = est.lambda / se.lambda,
@@ -674,7 +673,7 @@ summary.BCSreg <- function(object, ...) {
               Upsilon.zeta = Upsilon.zeta,
               v = v,
               AIC = stats::AIC(object),
-              BIC = stats::AIC(object, k = object$nobs))
+              BIC = stats::AIC(object, k = log(object$nobs)))
 
   ## return
   class(out) <- "summary.BCSreg"
@@ -692,7 +691,7 @@ print.summary.BCSreg <- function(x, digits = getOption("digits"), ...) {
 
     cat("\nQuantile residuals:\n")
     print(structure(round(as.vector(stats::quantile(x$residuals)), digits = digits),
-                    .Names = c("Min", "1Q", "Median", "3Q", "Max")
+                    names = c("Min", "1Q", "Median", "3Q", "Max")
     ))
 
     # Discrete component (if applicable)
@@ -955,7 +954,7 @@ plot.BCSreg <- function(x, which = 1:4,
   ## Local influence
   if(show[5]) {
 
-    cw <- influence(x, plot = FALSE)$case.weights
+    cw <- stats::influence(x, plot = FALSE)$case.weights
 
     xlab <- if (is.null(dots$xlab)) "Observation indices" else dots$xlab
     ylab <- if (is.null(dots$ylab)) "Local influence" else dots$ylab

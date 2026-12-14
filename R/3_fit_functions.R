@@ -120,9 +120,9 @@ v.function <- function(y, mu, sigma, lambda, zeta, family) {
     dvz <- 8 * z * exp(-z^2) / ((1 + exp(-z^2))^2)
   }
   if (family == "LOII") {
-    vz <- (exp(abs(z)) - 1) / (abs(z) * (1 + exp(abs(z))))
-    dvz <- sign(z) * (2 * abs(z) * exp(abs(z)) - exp(2 * abs(z)) + 1) /
-      (z^2 * (1 + exp(abs(z)))^2)
+    vz <- tanh(abs(z) / 2) / abs(z)
+    dvz <- sign(z) * (2 * abs(z) * exp(-abs(z)) - 1 + exp(-2 * abs(z))) /
+      (z^2 * (1 + exp(-abs(z)))^2)
   }
   if (family == "SN") {
     vz <- 4 * sinh(z) * cosh(z) / (zeta^2 * z) - tanh(z) / z
@@ -184,13 +184,14 @@ xi.function <- function(mu, sigma, lambda, zeta, family) {
       R <- plogisI(1 / (sigma * abs(lambda)))
     }
     if (family == "LOII") {
-      vz <- (exp(abs(1 / (sigma * lambda))) - 1) / (abs(1 / (sigma * lambda)) * (1 + exp(abs(1 / (sigma * lambda)))))
+      vz <- tanh(abs(1 / (sigma * lambda)) / 2) / abs(1 / (sigma * lambda))
       r <- dlogis(1 / ((sigma * lambda)))
       R <- plogis(1 / (sigma * abs(lambda)))
     }
     if (family == "SN") {
       vz <- 4 * sinh((1 / ((sigma * lambda)))) * cosh((1 / ((sigma * lambda)))) / (zeta^2 * (1 / ((sigma * lambda)))) - tanh((1 / ((sigma * lambda)))) / (1 / ((sigma * lambda)))
-      r <- (2 * cosh(sqrt(1 / ((sigma * lambda))^2)) * exp(-2 * sinh(sqrt(1 / ((sigma * lambda))^2)) * sinh(sqrt(1 / ((sigma * lambda))^2)) / zeta^2) / (sqrt(2 * pi) * zeta))
+      a_sn <- abs(1 / (sigma * lambda))
+      r <- exp(a_sn + log1p(exp(-2 * a_sn)) - 2 * sinh(a_sn)^2 / zeta^2 - log(sqrt(2 * pi) * zeta))
       R <- pnorm((2 / zeta) * sinh(1 / (sigma * abs(lambda))))
     }
     if (family == "PE") {
@@ -218,9 +219,11 @@ xi.function <- function(mu, sigma, lambda, zeta, family) {
       r <- dslash(1 / ((sigma * lambda)), zeta = zeta)
       R <- pslash(1 / (sigma * abs(lambda)), zeta = zeta)
     }
+    rvz <- r * vz
+    rvz[r == 0] <- 0
     xi <- r / R
-    dxidsigma <- (xi^2 / (abs(lambda) * sigma^2)) - (2 / ((lambda^2) * (sigma^3))) * (1 / R) * (-r * vz / 2)
-    dxidlambda <- (lambda * (xi^2) / (sigma * (abs(lambda)^3))) - (2 / ((lambda^3) * (sigma^2) * R)) * (-r * vz / 2)
+    dxidsigma <- (xi^2 / (abs(lambda) * sigma^2)) - (2 / ((lambda^2) * (sigma^3))) * (1 / R) * (-rvz / 2)
+    dxidlambda <- (lambda * (xi^2) / (sigma * (abs(lambda)^3))) - (2 / ((lambda^3) * (sigma^2) * R)) * (-rvz / 2)
   }
 
   list(xi = xi, dxidsigma = dxidsigma, dxidlambda = dxidlambda)
@@ -916,7 +919,7 @@ BCSreg <- function(formula, data, subset, na.action,
 
   tau <- opt_fit$par[seq.int(length.out = q) + p]
   names(tau) <- colnames(S)
-  if (is.null(names(tau))) names(tau) <- paste0("S", 1:p)
+  if (is.null(names(tau))) names(tau) <- paste0("S", 1:q)
 
   mu <- stats::make.link(link)$linkinv(as.vector(X %*% beta))
   sigma <- stats::make.link(sigma.link)$linkinv(as.vector(S %*% tau))
@@ -935,7 +938,7 @@ BCSreg <- function(formula, data, subset, na.action,
                                         names(lambda))
 
   ## Fitted values
-  fitted.values <- structure(qBCS(0.5, mu, sigma, lambda, zeta, family), .Names = names(y))
+  fitted.values <- structure(qBCS(0.5, mu, sigma, lambda, zeta, family), names = names(y))
 
   val <- list(
     coefficients = list(mu = beta, sigma = tau),

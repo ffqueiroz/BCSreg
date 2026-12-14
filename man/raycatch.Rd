@@ -59,7 +59,7 @@ plot(cpue ~ tide_phase, raycatch,
 Marion, C. (2015). \emph{Função da Baía de Todos os Santos, Bahia, no ciclo de
  vida de Dasyatis guttata (Chondrichthyes: Dasyatidae)}.
  Doctoral dissertation, University of São Paulo, Institute of Oceanography.
- Retrieved from \url{https://teses.usp.br/teses/disponiveis/21/21134/tde-22072015-154346/pt-br.php}
+ Retrieved from \doi{10.11606/T.21.2015.tde-22072015-154346}
 
  Paula, G. A., and Kumagaia, G. H. \emph{Relatório de análise estatística sobre
  o projeto: "Variabilidade espaço-temporal da captura da raia branca, Dasyattis

@@ -1,9 +1,9 @@
 #' Influence Diagnostics for BCSreg Objects
 #'
 #' The \code{influence} function provides two influence measures for a Box-Cox symmetric or a
-#'     zero-adusted Box-Cox symmetric regression fit.
+#'     zero-adjusted Box-Cox symmetric regression fit.
 #'
-#' @param object an object of class \code{"BCSreg"}.
+#' @param model an object of class \code{"BCSreg"}.
 #' @param plot logical. If \code{plot = TRUE} (default), the plots are shown.
 #' @param ask logical; if \code{TRUE}, the user is asked before each plot, if \code{plot = TRUE}.
 #' @param ... currently not used.
@@ -11,7 +11,9 @@
 #' @return \code{influence} returns a list with two objects:
 #'     \item{case.weights}{The values of \eqn{d_{max}} eigenvector based on case
 #'     weights perturbation scheme (see Medeiros and Queiroz (2025)).}
-#'     \item{totalLI}{The total local influence (see Lesaffre and Verbeke (1998)).}
+#'     \item{totalLI}{The total local influence \eqn{C_i} of each observation (see
+#'     Lesaffre and Verbeke (1998)). In the corresponding index plot, the dashed line indicates
+#'     twice the mean of the \eqn{C_i}'s, a cut-off value suggested by Lesaffre and Verbeke (1998).}
 #'
 #' @seealso \code{\link{BCSreg}} for parameter estimation in the class of the Box-Cox
 #'     symmetric or zero-adjusted Box-Cox symmetric regression models,
@@ -20,7 +22,7 @@
 #'
 #' @references
 #'  Lesaffre, E., and Verbeke, G. (1998). Local influence in linear mixed models.
-#'  \emph{Biometrics}, 570--582.
+#'  \emph{Biometrics}, \bold{54}, 570--582.
 #'
 #'  Medeiros, R. M. R., and Queiroz, F. F. (2025). Flexible modeling of nonnegative continuous
 #'     data: Box-Cox symmetric regression and its zero-adjusted extension.
@@ -45,8 +47,10 @@
 #' ## Influence measures under case-weights perturbation scheme:
 #' cw <- influence(fit) ## two index plots are shown
 #' str(cw)
-#' @export
-influence <- function(object, plot = TRUE, ask = grDevices::dev.interactive(), ...){
+#' @exportS3Method stats::influence
+influence.BCSreg <- function(model, plot = TRUE, ask = grDevices::dev.interactive(), ...) {
+
+  object <- model
 
   y <- if(is.null(object$y)) stats::model.response(stats::model.frame(object)) else object$y
   X <- if(is.null(object$x$mu)) stats::model.matrix(object, model = "mu") else object$x$mu
@@ -60,7 +64,6 @@ influence <- function(object, plot = TRUE, ask = grDevices::dev.interactive(), .
   family <- object$family
   mu.link <- object$link$mu
   sigma.link <- object$link$sigma
-  J      <- solve(object$vcov)
   beta   <- object$coefficients$mu
   tau    <- object$coefficients$sigma
 
@@ -68,8 +71,9 @@ influence <- function(object, plot = TRUE, ask = grDevices::dev.interactive(), .
   q <- ncol(S)
   n <- nrow(X)
 
-  T1 <- diag(c(stats::make.link(mu.link)$mu.eta(X%*%beta)))
-  T2 <- diag(c(stats::make.link(sigma.link)$mu.eta(S%*%tau)))
+  t1 <- c(stats::make.link(mu.link)$mu.eta(X%*%beta))
+  t2 <- c(stats::make.link(sigma.link)$mu.eta(S%*%tau))
+  lambda_id <- is.null(object$control$lambda)
 
   ## Necessary quantities
   vdv <- v.function(y, mu, sigma, lambda, zeta, family)
@@ -90,43 +94,44 @@ influence <- function(object, plot = TRUE, ask = grDevices::dev.interactive(), .
   }
 
 
-  ## Local influence
+  ## Local influence (case-weight perturbation)
+  ## The rows of Delta follow the same parameter order as object$vcov:
+  ## (beta, tau, lambda [if estimated], kappa [if zero-adjusted]).
   if (is.null(alpha)) {
-    Delta <- rbind(t(X)%*%T1%*%diag(mu_star), t(S)%*%T2%*%diag(sigma_star), lambda_star)
-    case.weights <- abs(eigen(-t(Delta)%*%solve(J)%*%Delta)$vec[,1])
+    Delta <- rbind(t(X * (t1 * mu_star)),
+                   t(S * (t2 * sigma_star)),
+                   if (lambda_id) lambda_star else NULL)
   } else {
     alpha.link <- object$link$alpha
     kappa <- object$coefficients$alpha
     Z <- if(is.null(object$x$alpha)) stats::model.matrix(object, model = "alpha") else object$x$alpha
     ind <- as.numeric(y == 0)
-    A <- diag(ind - alpha)
-    T0 <- diag(c(stats::make.link(alpha.link)$mu.eta(Z%*%kappa)))
-    T1[which(y == 0), ] <- 0
-    T2[which(y == 0), ] <- 0
-    alpha_dagger <- 1 / (alpha * (1 - alpha))
-    mu_dagger <- mu_star
-    mu_dagger[which(y == 0)] <- 0L
-    sigma_dagger <- sigma_star
-    sigma_dagger[which(y == 0)] <- 0L
-    lambda_dagger <- lambda_star
-    lambda_dagger[which(y == 0)] <- 0L
+    t0 <- c(stats::make.link(alpha.link)$mu.eta(Z%*%kappa))
+    pos <- as.numeric(y > 0)
+    mu_dagger <- ifelse(pos == 1, t1 * mu_star, 0)
+    sigma_dagger <- ifelse(pos == 1, t2 * sigma_star, 0)
+    lambda_dagger <- ifelse(pos == 1, lambda_star, 0)
+    kappa_dagger <- (ind - alpha) * t0 / (alpha * (1 - alpha))
 
-    Delta <- rbind(t(Z)%*%A%*%T0%*%diag(alpha_dagger),
-                   t(X)%*%T1%*%diag(mu_dagger),
-                   t(S)%*%T2%*%diag(sigma_dagger),
-                   lambda_dagger)
-    B <- -t(Delta)%*%solve(J)%*%Delta
-    case.weights <- abs(eigen(B)$vec[,1])
+    Delta <- rbind(t(X * mu_dagger),
+                   t(S * sigma_dagger),
+                   if (lambda_id) lambda_dagger else NULL,
+                   t(Z * kappa_dagger))
   }
 
-
+  ## J^{-1} is the asymptotic covariance matrix, so B = -Delta' J^{-1} Delta = -Delta' V Delta.
+  ## B is negative semidefinite with rank at most the number of parameters; d_max is the
+  ## eigenvector associated with the eigenvalue of largest absolute value of B. It is obtained
+  ## from the small k x k matrix L' Delta Delta' L, where V = L L' (Cholesky).
+  V <- object$vcov
+  L <- t(chol(V))
+  M <- t(L) %*% Delta
+  ev <- eigen(tcrossprod(M), symmetric = TRUE)
+  dmax <- drop(crossprod(M, ev$vectors[, 1]))
+  case.weights <- abs(dmax / sqrt(sum(dmax^2)))
 
   ## Total LI
-  totalLI <- rep(NA, n)
-  for(i in 1:n){
-    totalLI[i] <- 2 * abs(t(Delta[, i])%*%solve(-J)%*%Delta[, i])
-  }
-  totalLI <- abs((totalLI - mean(totalLI)) / stats::sd(totalLI))
+  totalLI <- 2 * colSums(Delta * (V %*% Delta))
 
   if(plot == TRUE){
 
@@ -137,6 +142,7 @@ influence <- function(object, plot = TRUE, ask = grDevices::dev.interactive(), .
 
     plot(case.weights, type = "h", main = "Case-weight perturbation", las = 1, xlab = "Index", ylab = "Local influence")
     plot(totalLI, type = "h", main = "Case-weight perturbation", las = 1, xlab = "Index", ylab = "Total local influence")
+    abline(h = 2 * mean(totalLI), lty = 2)
 
   }
 

@@ -7,7 +7,7 @@
 \alias{coef.BCSreg}
 \alias{vcov.BCSreg}
 \alias{logLik.BCSreg}
-\alias{AIC.ugrpl}
+\alias{AIC.BCSreg}
 \title{Extract Information From a Box-Cox Symmetric Regression Fit}
 \usage{
 \method{model.frame}{BCSreg}(formula, ...)
@@ -20,7 +20,7 @@
 
 \method{logLik}{BCSreg}(object, ...)
 
-\method{AIC}{ugrpl}(object, ..., k = 2)
+\method{AIC}{BCSreg}(object, ..., k = 2)
 }
 \arguments{
 \item{formula}{a model formula or terms object or an R object.}

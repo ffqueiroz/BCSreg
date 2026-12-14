@@ -205,7 +205,9 @@ dBCS <- function(x, mu, sigma, lambda, zeta, family = "NO", log = FALSE) {
       R <- plogis(1 / (sigma * abs(lambda)))
     },
     SN = {
-      r <- (2 * cosh(sqrt(z^2)) * exp(-2 * sinh(sqrt(z^2)) * sinh(sqrt(z^2)) / zeta^2) / (sqrt(2 * pi) * zeta))
+      az <- abs(z)
+      ## log(cosh(az)) computed in a numerically stable way
+      r <- exp(log(2) + az + log1p(exp(-2 * az)) - log(2) - 2 * sinh(az)^2 / zeta^2 - log(sqrt(2 * pi) * zeta))
       R <- pnorm((2 / zeta) * sinh(1 / (sigma * abs(lambda))))
     },
     PE = {
@@ -753,10 +755,12 @@ qlogisI <- function(p) {
   id1 <- which(p != 0.5 & p > 0 & p < 1 & !is.nan(qtf), arr.ind = TRUE)
   id2 <- which(p == 0 & !is.nan(qtf), arr.ind = TRUE)
   id3 <- which(p == 1 & !is.nan(qtf), arr.ind = TRUE)
+  id4 <- which(p == 0.5 & !is.nan(qtf), arr.ind = TRUE)
 
   qtf[id1] <- distr::q(Wloi)(p[id1])
   qtf[id2] <- -Inf
   qtf[id3] <- Inf
+  qtf[id4] <- 0
 
   qtf <- mu + sigma * qtf
 

@@ -75,10 +75,10 @@ The goodness-of-fit measures include:
     \item{A general goodness-of-fit measure based on Vanegas and Paula (2016), defined as
 
       \deqn{
-        \Upsilon_\zeta = \frac{1}{n} \sum_{i=1}^n \left| \Phi^{-1}[\widehat{F}(y_{(i)})] - \nu_{(i)} \right|,
+        \Upsilon_\zeta = \frac{1}{n} \sum_{i=1}^n \left| r_{(i)}^q - \nu_{(i)} \right|,
       }
 
-      where \eqn{y_{(i)}} is the \eqn{i}th order statistic of the response, \eqn{\nu_{(i)}}
+      where \eqn{r_{(i)}^q} is the \eqn{i}th order statistic of \eqn{r_i^q = \Phi^{-1}[\widehat{F}(y_{i})]}, \eqn{\nu_{(i)}}
       is the expected value of the \eqn{i}th order statistic from a standard normal sample
       of size \eqn{n}, \eqn{\Phi(\cdot)} denotes the cumulative distribution function
       of the standard normal distribution, and \eqn{\widehat{F}(\cdot)} denotes the fitted cumulative
